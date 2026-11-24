@@ -56,6 +56,7 @@ STEP_DEG = 2.0
 LIMIT_MARGIN_DEG = 2.0       # a target stays this far inside the joint's limits
 LOWER_MAX_M = 0.001          # a turn may lower the tool by at most this
 OFF_WARN_DEG = 0.5           # a joint ending further than this from its target is reported
+FRANKA_NEAR_DEG = 1.0        # a Franka move that ends this close to its target counts as done
 SHUTDOWN_JOIN_S = 30.0
 AT_START_DEG = 0.05          # closer than this to the start pose on every joint: nothing to undo
 
@@ -253,6 +254,8 @@ class JointCheck(App):
         self.current = None
         if self.mover.error is not None:
             raise self.mover.error
+        if self.mover.result is False and self.kind == "franka" and self._near_enough(check, way):
+            self.mover.result = True
         if self.mover.result is False:
             log.warning("The arm didn't finish the move of %s, so the check ends here.", self.names[check.joint])
             self.refused = check.joint
@@ -273,6 +276,17 @@ class JointCheck(App):
                          name.capitalize(), check.direction, STEP_DEG, off)
         else:
             self.results[check.joint] = off
+
+    def _near_enough(self, check: Check, way: str) -> bool:
+        """A Franka arm is compliant: its driver answers False when a move ends more than 0.01 rad from its
+        target. Within ``FRANKA_NEAR_DEG`` the check goes on and the joint's result says how far off it was."""
+        aim = check.target if way == "out" else check.start
+        now = [math.degrees(v) for v in self.robot.get_joint_positions()]
+        off = max(abs(a - b) for a, b in zip(now, aim))
+        if off > FRANKA_NEAR_DEG:
+            return False
+        log.info("The arm stopped %.2f degrees short of its target, as a compliant arm can; going on.", off)
+        return True
 
     def _report(self) -> None:
         good = [j for j, off in self.results.items() if off <= OFF_WARN_DEG]

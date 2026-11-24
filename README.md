@@ -18,6 +18,15 @@ an arm standing on a table. A joint too near its limit turns the other way, or i
 
 - Keep the arm's emergency stop within reach.
 - Leave at least 10 cm of free space around the arm and its tool.
+- The arm's base must stand level on a table or the floor. The way each joint turns is chosen to
+  keep the tool up for an arm standing upright; mounted on a wall, a ceiling or at an angle, "up"
+  is wrong.
+- The height it keeps is the flange's, not your tool's tip. A long tool, or one off to the side,
+  can still come down a little.
+- The base joint turns the whole arm sideways: 2 degrees moves the tool about 45 mm on a UR10e
+  stretched out, less on smaller arms or a folded one.
+- Franka Panda and FR3: the arm is compliant, so a move can end a hair short of its target. Within
+  1 degree the check goes on and reports how far off the joint ended; further than that, it ends.
 - Universal Robots: power the arm on and release its brakes on the teach pendant first, and on an
   e-Series arm switch the pendant to Remote Control.
 

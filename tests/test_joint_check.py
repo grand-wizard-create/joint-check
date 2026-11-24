@@ -137,6 +137,42 @@ def test_a_move_the_arm_refuses_ends_the_check(main, caplog):
     assert any("didn't finish the move" in line for line in lines(caplog))
 
 
+def test_a_franka_move_a_hair_short_goes_on_and_is_reported(main, caplog):
+    caplog.set_level(logging.INFO, logger="joint-check")
+
+    class Compliant(FakeArm):
+        def move_joints(self, joints, speed=0.5):
+            super().move_joints(joints, speed)
+            self.joints_deg = [v - 0.2 for v in self.joints_deg]
+            return False
+
+    arm = Compliant("franka_panda", STARTS["franka_panda"])
+    app = run_steps(make_app(main, arm, "franka_panda"))
+    assert len(arm.moves) == 14 and app.phase == "done"
+    assert any("short of its target" in line for line in lines(caplog))
+    assert all(off == pytest.approx(0.2) for off in app.results.values())
+
+
+def test_a_franka_move_far_short_ends_the_check(main):
+    arm = FakeArm("franka_panda", STARTS["franka_panda"], answer=False)
+    app = run_steps(make_app(main, arm, "franka_panda"))
+    assert len(arm.moves) == 1 and len(app.finish_calls) == 1
+    app.on_shutdown()
+    assert len(arm.moves) == 1
+
+
+def test_the_fake_matches_the_real_adapters():
+    import inspect
+
+    from monorobot.hal.registry import get_adapter_class
+
+    for slug in ("universal_robots_ur10e", "kinova_gen3_7dof", "franka_panda", "franka_fr3"):
+        cls = get_adapter_class(slug)
+        assert list(inspect.signature(FakeArm.move_joints).parameters) == \
+            list(inspect.signature(cls.move_joints).parameters)
+        assert hasattr(cls, "get_joint_positions")
+
+
 def test_a_stop_by_the_user_reaches_the_sdk(main):
     from monorobot.hal.rpc_protocol import StoppedByUser
 

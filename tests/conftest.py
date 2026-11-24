@@ -1,8 +1,8 @@
 """Test doubles and helpers for Joint check.
 
-``main.py`` is loaded by path. ``Recorder`` stands in for a robot and records every call, in order;
-``run_steps`` runs the app's ``setup()`` and ``loop()`` as the SDK does, waiting each tick for the call
-the app has in flight on its own thread; ``built_manifest`` runs ``monorobot build`` on a copy of the app.
+``main.py`` is loaded by path. ``run_steps`` runs the app's ``setup()`` and
+``loop()`` as the SDK does, waiting each tick for the call the app has in flight on its own thread;
+``built_manifest`` runs ``monorobot build`` on a copy of the app.
 
 Run with the engine's Python: ``"$MR/.venv/bin/python" -m pytest -q``.
 """
@@ -57,33 +57,6 @@ def _sandbox_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
     for name, value in SIM_ONLY_SWITCHES.items():
         monkeypatch.setenv(name, value)
-
-
-class Recorder:
-    """A robot that records every call by name, answering from ``answers`` (default True), raising from
-    ``raises``. An answer that is callable is called with the call's arguments."""
-
-    def __init__(self, answers: dict[str, Any] | None = None, raises: dict[str, BaseException] | None = None) -> None:
-        self.calls: list[tuple[str, tuple, dict]] = []
-        self.answers = dict(answers or {})
-        self.raises = dict(raises or {})
-        self.devices: dict[str, Any] = {}
-
-    def __getattr__(self, name: str) -> Any:
-        if name.startswith("_") or name.isupper():
-            raise AttributeError(name)
-
-        def call(*args: Any, **kwargs: Any) -> Any:
-            self.calls.append((name, args, kwargs))
-            if name in self.raises:
-                raise self.raises[name]
-            answer = self.answers.get(name, True)
-            return answer(*args, **kwargs) if callable(answer) else answer
-
-        return call
-
-    def names(self) -> list[str]:
-        return [name for name, *_ in self.calls]
 
 
 def make_app(main: ModuleType, robot: Any, robot_type: str) -> Any:
