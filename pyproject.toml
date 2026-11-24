@@ -1,0 +1,26 @@
+[project]
+name = "joint-check"
+version = "0.1.0"
+description = "A first-run check for a new arm: it turns each joint 2 degrees and back, one at a time and slowly, and says how close each one came to its target."
+requires-python = ">=3.12"
+dependencies = ["monorobot"]
+
+[tool.monorobot]
+author = "grand-wizard-create"
+description = "A first-run check for a new arm: it turns each joint 2 degrees and back, one at a time and slowly, and says how close each one came to its target."
+license = "Apache-2.0"
+network = false
+whats_new = "First version."
+robots = [
+    "universal_robots_ur3e", "universal_robots_ur5e", "universal_robots_ur16e", "universal_robots_ur20",
+    "universal_robots_ur30", "universal_robots_ur3", "universal_robots_ur5", "universal_robots_ur10",
+    "kinova_gen3_7dof", "kinova_gen3_6dof",
+    "franka_panda", "franka_fr3",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]

@@ -1,0 +1,5 @@
+rate_hz: 20
+robot:
+  type: universal_robots_ur10e
+  isolate: true
+devices: []
